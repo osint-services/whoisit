@@ -60,7 +60,7 @@ Imported results retain dataset provenance, source, observation time, confidence
 
 ## Service integration
 
-The app calls `http://127.0.0.1:80`:
+The renderer requests data through the preload bridge. The Electron main process attaches the desktop bearer token to requests to the loopback gateway. First launch provisions separate desktop and service tokens in the owner-only Compose settings file. The supported routes include
 
 - `/scan/{username}`
 - `/focus?url=...`

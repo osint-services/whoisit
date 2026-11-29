@@ -68,7 +68,6 @@ const {
   selectMapFeature,
 } = require('./mapSearch.cjs');
 
-const API_BASE = 'http://127.0.0.1:80';
 const MAX_IMPORT_REQUEST_BYTES = 16 * 1024 * 1024;
 const HISTORY_KEY = 'whoisit:search-history';
 const tabs = [
@@ -102,22 +101,14 @@ const theme = createTheme({
 });
 
 async function requestJson(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(options.headers || {}),
-    },
-  });
-  const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) {
+  const { status, data } = await window.electronAPI.request(path, options);
+  if (status < 200 || status >= 300) {
     const detail = data?.detail;
     const message = typeof detail === 'string'
       ? detail
       : detail?.message
         ? `${detail.message}${detail.twilio_code ? ` (Twilio code ${detail.twilio_code})` : ''}`
-        : `Request failed with HTTP ${response.status}`;
+        : `Request failed with HTTP ${status}`;
     throw new Error(message);
   }
   return data;
@@ -138,7 +129,7 @@ function usePlatformStatus() {
   const refresh = React.useCallback(async () => {
     setStatus((current) => ({ ...current, checking: true }));
     if (!window.electronAPI?.ensurePlatform) {
-      setStatus({ ready: true, checking: false, message: 'Connected through direct API calls.' });
+      setStatus({ ready: false, checking: false, message: 'Open Whoisit to connect to the platform.' });
       return;
     }
     try {
