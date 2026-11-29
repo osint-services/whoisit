@@ -3,7 +3,9 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { prepareGateway, gatewayRequest } = require('../src/gateway.cjs');
+const https = require('node:https');
+const { execFileSync } = require('node:child_process');
+const { prepareGateway, readGatewayPeer, gatewayRequest } = require('../src/gateway.cjs');
 const { parseEnv } = require('../src/integrationConfig.cjs');
 
 test('upgrade provisions separate private credentials and retains settings on restart', async t => {
@@ -20,15 +22,53 @@ test('upgrade provisions separate private credentials and retains settings on re
   assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
 });
 
-test('desktop main process owns the destination, credentials and redirect policy', async t => {
-  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
-  for (const url of ['//example.test/path', 'https://example.test/path', '//127.0.0.1:81']) {
-    await assert.rejects(gatewayRequest('desktop-secret', url));
+test('gateway discovery takes the TLS binding and certificate from the same running proxy', async () => {
+  const id = 'a'.repeat(64);
+  const cert = '-----BEGIN CERTIFICATE-----';
+  const calls = [];
+  const compose = ['compose', '--file', '/platform/docker-compose.yml'];
+  const discover = binding => readGatewayPeer(async args => {
+    calls.push(args);
+    if (args[0] === 'compose') return id;
+    if (args[0] === 'port') return binding;
+    return cert;
+  }, compose, '/platform');
+  assert.deepEqual(await discover('127.0.0.1:49152'), { port: 49152, ca: cert });
+  assert.deepEqual(calls, [
+    [...compose, 'ps', '--status', 'running', '--quiet', 'proxy'],
+    ['port', id, '443/tcp'], ['exec', id, 'cat', '/etc/nginx/desktop.crt'],
+  ]);
+  await assert.rejects(discover('0.0.0.0:49152'), /loopback/);
+});
+
+test('a replacement loopback listener receives no HTTP request or credential', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gateway-tls-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  async function certificate(name) {
+    const keyPath = path.join(dir, name + '.key');
+    const certPath = path.join(dir, name + '.crt');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256',
+      '-nodes', '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=IP:127.0.0.1',
+      '-keyout', keyPath, '-out', certPath], { stdio: 'ignore' });
+    return { key: await fs.readFile(keyPath), cert: await fs.readFile(certPath) };
   }
-  assert.equal(fetch.mock.callCount(), 0);
-  await gatewayRequest('desktop-secret', '/datasets?limit=1', { headers: { Authorization: 'other' } });
-  const [url, init] = fetch.mock.calls[0].arguments;
-  assert.equal(url.href, 'http://127.0.0.1/datasets?limit=1');
-  assert.equal(init.headers.Authorization, 'Bearer desktop-secret');
-  assert.equal(init.redirect, 'error');
+  const expected = await certificate('proxy');
+  const other = await certificate('other');
+  const received = [];
+  const server = https.createServer(other, (req, res) => {
+    received.push(req.headers.authorization);
+    res.end('[]');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const gateway = { token: 'test-only', ca: expected.cert, port: server.address().port };
+  await assert.rejects(gatewayRequest(gateway, '/datasets'), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' });
+  assert.deepEqual(received, []);
+  server.setSecureContext(expected);
+  for (const url of ['//example.test/path', 'https://example.test/path', '//127.0.0.1:81']) {
+    await assert.rejects(gatewayRequest(gateway, url), /local platform/);
+  }
+  assert.deepEqual(await gatewayRequest(gateway, '/datasets', { headers: { Authorization: 'other' } }),
+    { status: 200, data: [] });
+  assert.deepEqual(received, ['Bearer test-only']);
 });

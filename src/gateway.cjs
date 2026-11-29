@@ -1,3 +1,4 @@
+const https = require('node:https');
 const fs = require('node:fs/promises');
 const { randomBytes } = require('node:crypto');
 const { parseEnv } = require('./integrationConfig.cjs');
@@ -27,18 +28,39 @@ async function prepareGateway(envPath) {
   }
 }
 
-async function gatewayRequest(token, path, options = {}) {
-  const origin = 'http://127.0.0.1';
+// Resolve both values against one container ID so a recreation cannot mix identities.
+async function readGatewayPeer(runDocker, composeArgs, cwd) {
+  const id = await runDocker([...composeArgs, 'ps', '--status', 'running', '--quiet', 'proxy'], { cwd });
+  if (!/^[a-f0-9]{12,64}$/.test(id)) throw new Error('Expected one running Compose proxy');
+  const binding = await runDocker(['port', id, '443/tcp']);
+  const port = /^127\.0\.0\.1:(\d+)$/.exec(binding)?.[1];
+  if (!port || Number(port) < 1 || Number(port) > 65535) throw new Error('Expected a loopback TLS port');
+  const ca = await runDocker(['exec', id, 'cat', '/etc/nginx/desktop.crt']);
+  if (!ca.startsWith('-----BEGIN CERTIFICATE-----')) throw new Error('Gateway certificate unavailable');
+  return { port: Number(port), ca };
+}
+
+async function gatewayRequest({ port, ca, token }, path, options = {}) {
+  const origin = 'https://127.0.0.1:' + port;
   const url = new URL(path, origin);
-  if (!path.startsWith('/') || url.origin !== origin || url.username || url.password) {
+  if (!path.startsWith('/') || url.origin !== new URL(origin).origin || url.username || url.password) {
     throw new Error('Expected a local platform API path');
   }
   const headers = { Accept: 'application/json', Authorization: 'Bearer ' + token };
   if (options.body) headers['Content-Type'] = 'application/json';
-  const response = await fetch(url, {
-    method: options.method || 'GET', body: options.body, headers, redirect: 'error',
+  const response = await new Promise((resolve, reject) => {
+    const req = https.request(url, {
+      method: options.method || 'GET', headers, ca, rejectUnauthorized: true, agent: false,
+    }, resolve);
+    req.on('error', reject);
+    req.end(options.body);
   });
-  return { status: response.status, data: await response.json().catch(() => null) };
+  response.setEncoding('utf8');
+  let body = '';
+  for await (const chunk of response) body += chunk;
+  let data = null;
+  try { data = JSON.parse(body); } catch { /* Empty and non-JSON error responses. */ }
+  return { status: response.statusCode, data };
 }
 
-module.exports = { prepareGateway, gatewayRequest };
+module.exports = { prepareGateway, readGatewayPeer, gatewayRequest };

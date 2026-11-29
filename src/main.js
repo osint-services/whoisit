@@ -42,8 +42,8 @@ const packagedPlatform = app.isPackaged
 const platformRoot = packagedPlatform?.root ?? findPlatformRoot();
 const composePath = packagedPlatform?.composePath ?? path.join(platformRoot, 'docker-compose.yml');
 const envPath = packagedPlatform?.envPath ?? path.join(platformRoot, '.env');
-const { prepareGateway, gatewayRequest } = require('./gateway.cjs');
-let desktopToken;
+const { prepareGateway, readGatewayPeer, gatewayRequest } = require('./gateway.cjs');
+let desktopGateway;
 const runDocker = createDockerRunner();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -66,7 +66,7 @@ const probeEndpoint = (url) => {
   });
 };
 
-const checkPlatformAvailability = async (token = desktopToken) => {
+const checkPlatformAvailability = async (gateway = desktopGateway) => {
   const routes = ['/scan/healthz', '/phone_search/healthz', '/datasets/healthz', '/map/readyz'];
   if (packagedPlatform) routes.push('/focus/healthz');
   const results = await Promise.all(routes.map((route) => probeEndpoint(`http://127.0.0.1:80${route}`)));
@@ -77,8 +77,8 @@ const checkPlatformAvailability = async (token = desktopToken) => {
     return { ready: false, message: `The platform endpoint ${routes[unavailable]} ${detail}.` };
   }
   const schema = '/datasets/schema/entity';
-  if (!token || (await probeEndpoint('http://127.0.0.1' + schema)).status !== 401
-      || (await gatewayRequest(token, schema)).status !== 200) {
+  if (!gateway || (await probeEndpoint('http://127.0.0.1' + schema)).status !== 401
+      || (await gatewayRequest(gateway, schema)).status !== 200) {
     return { ready: false, message: 'The gateway could not verify desktop authorization.' };
   }
   return { ready: true, message: 'Platform services are ready.' };
@@ -145,30 +145,28 @@ const checkIntegrations = async () => {
 const ensurePlatformRunning = async () => {
   try {
     if (packagedPlatform) await fs.mkdir(packagedPlatform.settingsDir, { recursive: true, mode: 0o700 });
-    desktopToken = undefined;
+    desktopGateway = undefined;
+    if (!existsSync(composePath)) {
+      return { ready: false, message: 'Start the local OSINT Services backend and retry.' };
+    }
     const token = await prepareGateway(envPath);
+    const composeArgs = packagedPlatform
+      ? ['compose', '--project-name', 'platform', '--project-directory', platformRoot, '--env-file', envPath, '--file', composePath]
+      : ['compose', '--file', composePath];
     if (packagedPlatform) {
       await startPackagedPlatform(packagedPlatform, runDocker);
     } else {
-      const current = await checkPlatformAvailability(token);
-      if (current.ready) {
-        desktopToken = token;
-        return current;
-      }
-      if (!existsSync(composePath)) {
-        return { ready: false, message: 'Start the local OSINT Services backend and retry.' };
-      }
-      await checkDocker(runDocker);
-      await runDocker(['compose', 'up', '--build', '--detach'], { cwd: platformRoot, timeout: 15 * 60_000 });
+      await checkDocker(runDocker, { local: true });
+      await runDocker([...composeArgs, 'up', '--build', '--detach'], { cwd: platformRoot, timeout: 15 * 60_000 });
     }
-
+    const gateway = { ...await readGatewayPeer(runDocker, composeArgs, platformRoot), token };
     const deadline = Date.now() + 60_000;
-    let result = await checkPlatformAvailability(token);
+    let result = await checkPlatformAvailability(gateway);
     while (!result.ready && Date.now() < deadline) {
       await wait(1000);
-      result = await checkPlatformAvailability(token);
+      result = await checkPlatformAvailability(gateway);
     }
-    if (result.ready) desktopToken = token;
+    if (result.ready) desktopGateway = gateway;
     return result;
   } catch (error) {
     return { ready: false, message: error.message || 'Unable to start the platform stack.' };
@@ -193,9 +191,9 @@ ipcMain.handle('platform:request', async (event, path, options) => {
   if (!frame || frame !== event.sender.mainFrame || new URL(frame.url).href.split('#')[0] !== new URL(MAIN_WINDOW_WEBPACK_ENTRY).href) {
     throw new Error('Expected the desktop application window');
   }
-  if (!desktopToken) await ensureOnce();
-  if (!desktopToken) throw new Error('Gateway credentials unavailable');
-  return gatewayRequest(desktopToken, path, options);
+  if (!desktopGateway) await ensureOnce();
+  if (!desktopGateway) throw new Error('Gateway credentials unavailable');
+  return gatewayRequest(desktopGateway, path, options);
 });
 
 ipcMain.handle('platform:check', async () => {
@@ -242,7 +240,7 @@ ipcMain.handle('integrations:save', (_event, credentials) => withPlatform(async 
       // Compose recreates the services whose environment changed.
       await startPackagedPlatform(packagedPlatform, runDocker);
     } else {
-      await checkDocker(runDocker);
+      await checkDocker(runDocker, { local: true });
       const services = [];
       if (updated.updatedKeys.includes('TWEEPY_BEARER_TOKEN')) {
         services.push('profile_search', 'social_mapping');
