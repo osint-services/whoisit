@@ -1,5 +1,13 @@
 # Changelog
 
+## Bundled in Platform v1.2.6
+
+Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.6](https://github.com/osint-services/platform/releases/tag/v1.2.6).
+
+- Verify bundled Docker image identities before startup. Reload the installer images if a local tag points to a different build.
+- Update Electron Forge build dependencies to address the dependency audit findings.
+- Verify that the installed desktop app negotiates hybrid TLS 1.3 with its local gateway on both fresh installs and upgrades.
+
 ## [Unreleased]
 
 - Updated Electron and Forge, enabled renderer sandboxing, and opened HTTP and HTTPS links in the default browser.
