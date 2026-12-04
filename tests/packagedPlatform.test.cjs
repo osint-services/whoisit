@@ -24,7 +24,7 @@ test('local platform accepts Compose v2 and v5 on Docker Engine 28 or newer', as
   )), /Docker Engine 28 or newer/);
 });
 
-test('packaged startup loads absent images and preserves writable settings on repeat launch', async (t) => {
+test('packaged startup reloads absent or mismatched images and preserves writable settings', async (t) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'whoisit-test-'));
   const resources = path.join(root, 'resources');
   const userData = path.join(root, 'user data');
@@ -40,18 +40,30 @@ test('packaged startup loads absent images and preserves writable settings on re
   await Promise.all([
     layout.composePath, layout.archivePath, path.join(layout.root, 'nginx.conf'),
   ].map((file) => fs.writeFile(file, '')));
+  const phoneImage = 'osint-services/phone_search:1.2.0';
+  const proxyImage = 'osint-services/proxy:1.2.0';
+  const phoneId = 'sha256:' + 'a'.repeat(64);
+  const proxyId = 'sha256:' + 'b'.repeat(64);
+  const staleProxyId = 'sha256:' + 'c'.repeat(64);
+  await fs.writeFile(layout.imageIdentitiesPath, JSON.stringify({
+    [phoneImage]: [phoneId],
+    [proxyImage]: [proxyId],
+  }));
   await fs.chmod(layout.root, 0o555);
 
   const calls = [];
-  let imagesLoaded = false;
+  let currentImageIds;
   const runDocker = async (args) => {
     calls.push(args);
     if (args.includes('--short')) return 'v2.32.4';
     if (args[0] === 'info') return '29.1.3';
     if (args[0] === 'context') return 'unix:///var/run/docker.sock';
-    if (args.includes('--images')) return 'osint-services/phone_search:1.2.0\nosint-services/proxy:1.2.0';
-    if (args[0] === 'image' && !imagesLoaded) throw new Error('image missing');
-    if (args[0] === 'load') imagesLoaded = true;
+    if (args.includes('--images')) return [phoneImage, proxyImage].join('\n');
+    if (args[0] === 'image') {
+      if (!currentImageIds) throw new Error('image missing');
+      return currentImageIds;
+    }
+    if (args[0] === 'load') currentImageIds = [phoneId, proxyId].join('\n');
     return '';
   };
 
@@ -60,12 +72,20 @@ test('packaged startup loads absent images and preserves writable settings on re
   await fs.writeFile(layout.envPath, 'CERTIFICATE_INVENTORY_DOMAINS=example.test\n');
   await startPackagedPlatform(layout, runDocker);
   assert.equal(await fs.readFile(layout.envPath, 'utf8'), 'CERTIFICATE_INVENTORY_DOMAINS=example.test\n');
-  assert.deepEqual(calls.filter(([command]) => command === 'load'), [
+  currentImageIds = [phoneId, staleProxyId].join('\n');
+  await startPackagedPlatform(layout, runDocker);
+  assert.deepEqual(calls.filter(([command]) => command === 'load'), Array(2).fill(
     ['load', '--quiet', '--input', layout.archivePath],
-  ]);
-  assert.deepEqual(calls.filter((args) => args.includes('up')), Array(2).fill([
+  ));
+  const commands = calls.filter((args) => args.includes('up'));
+  assert.deepEqual(commands, Array(3).fill([
     'compose', '--project-name', 'platform', '--project-directory', layout.root,
     '--env-file', layout.envPath, '--file', layout.composePath,
     'up', '--detach', '--no-build', '--pull', 'never',
   ]));
+  currentImageIds = [phoneId, staleProxyId].join('\n');
+  await assert.rejects(startPackagedPlatform(layout, (args) => (
+    args[0] === 'load' ? Promise.resolve('') : runDocker(args)
+  )), /do not match the installer/);
+  assert.equal(calls.filter((args) => args.includes('up')).length, commands.length);
 });
