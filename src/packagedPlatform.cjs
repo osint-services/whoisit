@@ -18,6 +18,7 @@ function getPackagedPlatform(resourcesPath, userDataPath) {
     envPath: path.join(settingsDir, '.env'),
     composePath: path.join(root, 'compose.yaml'),
     archivePath: path.join(root, 'images.tar.gz'),
+    imageIdentitiesPath: path.join(root, 'image-identities.json'),
   };
 }
 
@@ -80,7 +81,9 @@ async function prepareSettings(layout) {
 }
 
 async function startPackagedPlatform(layout, runDocker) {
-  const required = [layout.composePath, layout.archivePath, path.join(layout.root, 'nginx.conf')];
+  const required = [
+    layout.composePath, layout.archivePath, layout.imageIdentitiesPath, path.join(layout.root, 'nginx.conf'),
+  ];
   if (!required.every((file) => existsSync(file))) {
     throw new Error('Some packaged platform files are missing. Reinstall the OSINT Services package.');
   }
@@ -100,13 +103,34 @@ async function startPackagedPlatform(layout, runDocker) {
   } catch {
     throw new Error('Docker could not read the platform configuration. Check your settings file and retry.');
   }
+  let identities;
   try {
-    await runDocker(['image', 'inspect', '--format', '{{.Id}}', ...images]);
+    identities = JSON.parse(await fs.readFile(layout.imageIdentitiesPath, 'utf8'));
+    if (!images.every((image) => {
+      const ids = identities?.[image];
+      return Array.isArray(ids) && ids.length > 0 && ids.every((id) => /^sha256:[a-f0-9]{64}$/.test(id));
+    })) {
+      throw new Error('Expected image identities for every service');
+    }
   } catch {
+    throw new Error('The packaged image manifest is incomplete. Reinstall the OSINT Services package.');
+  }
+  const imagesMatch = async () => {
+    try {
+      const ids = (await runDocker(['image', 'inspect', '--format', '{{.Id}}', ...images])).split(/\s+/);
+      return images.every((image, index) => identities[image].includes(ids[index]));
+    } catch {
+      return false;
+    }
+  };
+  if (!await imagesMatch()) {
     try {
       await runDocker(['load', '--quiet', '--input', layout.archivePath], { timeout: startupTimeout });
     } catch {
       throw new Error('Docker could not load the bundled images. Check daemon access and free disk space, then retry.');
+    }
+    if (!await imagesMatch()) {
+      throw new Error('Docker loaded images that do not match the installer. Reinstall the OSINT Services package.');
     }
   }
   try {
