@@ -94,6 +94,23 @@ test('instagram credentials are detected, validated and saved', () => {
 
 test('saving credentials restarts only the services that read them', () => {
   assert.deepEqual(servicesForCredentials(['INSTAGRAM_ACCESS_TOKEN', 'INSTAGRAM_BUSINESS_ACCOUNT_ID']), ['profile_search']);
+  assert.deepEqual(servicesForCredentials(['INSTAGRAM_APP_SECRET']), ['profile_search']);
   assert.deepEqual(servicesForCredentials(['TWEEPY_BEARER_TOKEN', 'INSTAGRAM_ACCESS_TOKEN']), ['profile_search', 'social_mapping']);
   assert.deepEqual(servicesForCredentials(['TWILIO_AUTH_TOKEN']), ['phone_search']);
+});
+
+test('the optional Meta app secret is validated and saved without changing readiness', () => {
+  assert.throws(() => validateCredentialUpdates({ INSTAGRAM_APP_SECRET: 'short' }), /incomplete/);
+  assert.throws(
+    () => validateCredentialUpdates({ INSTAGRAM_APP_SECRET: '0123456789abcdef0123456789abcdef\nINJECTED=x' }),
+    /invalid characters/,
+  );
+  const result = updateEnvContent(
+    'INSTAGRAM_ACCESS_TOKEN=instagram-token-that-is-long\nINSTAGRAM_BUSINESS_ACCOUNT_ID=17841400000000000\n',
+    { INSTAGRAM_APP_SECRET: ' 0123456789abcdef0123456789abcdef ' },
+  );
+  assert.equal(parseEnv(result.content).INSTAGRAM_APP_SECRET, '0123456789abcdef0123456789abcdef');
+  assert.deepEqual(result.updatedKeys, ['INSTAGRAM_APP_SECRET']);
+  assert.equal(getConfiguredIntegrations(result.content).instagram, true);
+  assert.equal(getConfiguredIntegrations('INSTAGRAM_APP_SECRET=0123456789abcdef0123456789abcdef\n').instagram, false);
 });

@@ -2,6 +2,7 @@ const INTEGRATION_KEYS = [
   'TWEEPY_BEARER_TOKEN',
   'INSTAGRAM_ACCESS_TOKEN',
   'INSTAGRAM_BUSINESS_ACCOUNT_ID',
+  'INSTAGRAM_APP_SECRET',
   'TWILIO_ACCOUNT_SID',
   'TWILIO_AUTH_TOKEN',
 ];
@@ -11,6 +12,7 @@ const CREDENTIAL_SERVICES = {
   TWEEPY_BEARER_TOKEN: ['profile_search', 'social_mapping'],
   INSTAGRAM_ACCESS_TOKEN: ['profile_search'],
   INSTAGRAM_BUSINESS_ACCOUNT_ID: ['profile_search'],
+  INSTAGRAM_APP_SECRET: ['profile_search'],
   TWILIO_ACCOUNT_SID: ['phone_search'],
   TWILIO_AUTH_TOKEN: ['phone_search'],
 };
@@ -86,6 +88,9 @@ function validateCredentialUpdates(updates) {
     && !/^\d{5,25}$/.test(clean.INSTAGRAM_BUSINESS_ACCOUNT_ID)
   ) {
     throw new Error('The Instagram business account ID must be the numeric ID of your professional account.');
+  }
+  if (clean.INSTAGRAM_APP_SECRET && clean.INSTAGRAM_APP_SECRET.length < 16) {
+    throw new Error('The Meta app secret appears to be incomplete.');
   }
   if (
     clean.TWILIO_ACCOUNT_SID

@@ -677,6 +677,7 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
     TWEEPY_BEARER_TOKEN: '',
     INSTAGRAM_ACCESS_TOKEN: '',
     INSTAGRAM_BUSINESS_ACCOUNT_ID: '',
+    INSTAGRAM_APP_SECRET: '',
     TWILIO_ACCOUNT_SID: '',
     TWILIO_AUTH_TOKEN: '',
   });
@@ -714,6 +715,7 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
         TWEEPY_BEARER_TOKEN: '',
         INSTAGRAM_ACCESS_TOKEN: '',
         INSTAGRAM_BUSINESS_ACCOUNT_ID: '',
+        INSTAGRAM_APP_SECRET: '',
         TWILIO_ACCOUNT_SID: '',
         TWILIO_AUTH_TOKEN: '',
       });
@@ -784,6 +786,7 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Used to inspect public Instagram business and creator profiles through Instagram Graph API business discovery.
               Requires an access token for your own Instagram professional account and that account's numeric ID.
+              The Meta app secret is optional but recommended: requests are then signed with appsecret_proof.
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} md={6}>
@@ -806,6 +809,17 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
                   inputProps={{ inputMode: 'numeric' }}
                   value={credentials.INSTAGRAM_BUSINESS_ACCOUNT_ID}
                   onChange={updateCredential('INSTAGRAM_BUSINESS_ACCOUNT_ID')}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  type="password"
+                  autoComplete="new-password"
+                  label="Meta app secret (optional)"
+                  placeholder="Leave blank to keep the saved secret"
+                  value={credentials.INSTAGRAM_APP_SECRET}
+                  onChange={updateCredential('INSTAGRAM_APP_SECRET')}
                 />
               </Grid>
             </Grid>
