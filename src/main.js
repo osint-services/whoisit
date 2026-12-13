@@ -9,6 +9,7 @@ import started from 'electron-squirrel-startup';
 const {
   getConfiguredIntegrations,
   getPlatformRootCandidates,
+  servicesForCredentials,
   updateEnvContent,
 } = require('./integrationConfig.cjs');
 
@@ -277,13 +278,7 @@ ipcMain.handle('integrations:save', (_event, credentials) => withPlatform(async 
       await startPackagedPlatform(packagedPlatform, runDocker);
     } else {
       await checkDocker(runDocker, { local: true });
-      const services = [];
-      if (updated.updatedKeys.includes('TWEEPY_BEARER_TOKEN')) {
-        services.push('profile_search', 'social_mapping');
-      }
-      if (updated.updatedKeys.some((key) => key.startsWith('TWILIO_'))) {
-        services.push('phone_search');
-      }
+      const services = servicesForCredentials(updated.updatedKeys);
       await runDocker(['compose', 'up', '-d', '--force-recreate', ...services], { cwd: platformRoot });
     }
     return {

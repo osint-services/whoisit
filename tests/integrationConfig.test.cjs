@@ -6,6 +6,7 @@ const {
   getConfiguredIntegrations,
   getPlatformRootCandidates,
   parseEnv,
+  servicesForCredentials,
   updateEnvContent,
   validateCredentialUpdates,
 } = require('../src/integrationConfig.cjs');
@@ -21,7 +22,7 @@ test('detects configured integrations without exposing values', () => {
     + 'TWILIO_ACCOUNT_SID=AC1234567890123456\n'
     + 'TWILIO_AUTH_TOKEN=1234567890123456\n',
   );
-  assert.deepEqual(state, { x: true, twilio: true });
+  assert.deepEqual(state, { x: true, instagram: false, twilio: true });
   assert.equal('TWEEPY_BEARER_TOKEN' in state, false);
 });
 
@@ -31,7 +32,7 @@ test('treats example placeholders as unconfigured', () => {
       'TWEEPY_BEARER_TOKEN=your_tweepy_bearer_token\n'
       + 'TWILIO_ACCOUNT_SID=your_twilio_account_sid\n',
     ),
-    { x: false, twilio: false },
+    { x: false, instagram: false, twilio: false },
   );
 });
 
@@ -68,4 +69,31 @@ test('blank values keep existing credentials and malformed values are rejected',
     () => validateCredentialUpdates({ TWILIO_AUTH_TOKEN: 'valid-token-value\nINJECTED=x' }),
     /invalid characters/,
   );
+});
+
+test('instagram credentials are detected, validated and saved', () => {
+  assert.equal(getConfiguredIntegrations(
+    'INSTAGRAM_ACCESS_TOKEN=instagram-token-that-is-long\nINSTAGRAM_BUSINESS_ACCOUNT_ID=17841400000000000\n',
+  ).instagram, true);
+  assert.equal(getConfiguredIntegrations('INSTAGRAM_ACCESS_TOKEN=instagram-token-that-is-long\n').instagram, false);
+
+  assert.throws(() => validateCredentialUpdates({ INSTAGRAM_ACCESS_TOKEN: 'short' }), /incomplete/);
+  assert.throws(() => validateCredentialUpdates({ INSTAGRAM_BUSINESS_ACCOUNT_ID: 'fixture.studio' }), /numeric ID/);
+  assert.throws(
+    () => validateCredentialUpdates({ INSTAGRAM_ACCESS_TOKEN: 'instagram-token-that-is-long\nINJECTED=x' }),
+    /invalid characters/,
+  );
+
+  const result = updateEnvContent('', {
+    INSTAGRAM_ACCESS_TOKEN: 'instagram-token-that-is-long',
+    INSTAGRAM_BUSINESS_ACCOUNT_ID: ' 17841400000000000 ',
+  });
+  assert.equal(parseEnv(result.content).INSTAGRAM_BUSINESS_ACCOUNT_ID, '17841400000000000');
+  assert.deepEqual(result.updatedKeys, ['INSTAGRAM_ACCESS_TOKEN', 'INSTAGRAM_BUSINESS_ACCOUNT_ID']);
+});
+
+test('saving credentials restarts only the services that read them', () => {
+  assert.deepEqual(servicesForCredentials(['INSTAGRAM_ACCESS_TOKEN', 'INSTAGRAM_BUSINESS_ACCOUNT_ID']), ['profile_search']);
+  assert.deepEqual(servicesForCredentials(['TWEEPY_BEARER_TOKEN', 'INSTAGRAM_ACCESS_TOKEN']), ['profile_search', 'social_mapping']);
+  assert.deepEqual(servicesForCredentials(['TWILIO_AUTH_TOKEN']), ['phone_search']);
 });
