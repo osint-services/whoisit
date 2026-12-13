@@ -61,6 +61,15 @@ const {
   sourceEnabled,
 } = require('./searchMode.cjs');
 const {
+  datasetProfileSearchPath,
+  inspectionState,
+  parseProviderStatus,
+  platformDisplayName,
+  profilePlatformId,
+  profilePlatformLabel,
+  scanMatchesPlatform,
+} = require('./profileProviders.cjs');
+const {
   MAP_ARCHIVE_KEY,
   buildMapSearchPath,
   getMapTarget,
@@ -145,6 +154,19 @@ function usePlatformStatus() {
   }, []);
   React.useEffect(() => { refresh(); }, [refresh]);
   return { status, refresh };
+}
+
+function useProfileProviders() {
+  const [providers, setProviders] = React.useState(() => parseProviderStatus(0, null).providers);
+  const refresh = React.useCallback(async () => {
+    if (!window.electronAPI?.getProfileProviders) return;
+    try {
+      const result = await window.electronAPI.getProfileProviders();
+      if (result?.providers) setProviders(result.providers);
+    } catch { /* the platform status surface reports outages */ }
+  }, []);
+  React.useEffect(() => { refresh(); }, [refresh]);
+  return { providers, refresh };
 }
 
 function loadHistory() {
@@ -252,7 +274,7 @@ function CopyButton({ value }) {
   );
 }
 
-function ProfileDetail({ profile, loading, error }) {
+function ProfileDetail({ profile, loading, error, providers }) {
   if (loading) return <Stack alignItems="center" sx={{ py: 8 }}><CircularProgress /><Typography sx={{ mt: 2 }} color="text.secondary">Loading public profile…</Typography></Stack>;
   if (error) return <Alert severity="warning">{error}</Alert>;
   if (!profile) return <EmptyState title="Select a result" body="Choose a live result to inspect it, or an imported match to see the stored record." />;
@@ -274,20 +296,21 @@ function ProfileDetail({ profile, loading, error }) {
         {present(profile.protected) && <Chip color={profile.protected ? 'warning' : 'success'} label={profile.protected ? 'Protected' : 'Public'} />}
         {profile.verified_type && <Chip label={humanize(profile.verified_type)} />}
       </Stack>
-      <Provenance record={profile} liveLabel="Live X API" />
+      <Provenance record={profile} liveLabel={`Live ${profilePlatformLabel(profile, providers)} lookup`} />
       <EntityAssociations entity={profile.entity} currentType="profile" />
       <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{profile.bio || 'No bio provided.'}</Typography>
       <Divider />
       <Grid container spacing={2}>
         {[
-          ['Platform', profile.platform || 'X'],
+          ['Platform', profilePlatformLabel(profile, providers)],
           ['User ID', profile.id],
           ['Location', profile.location],
           ['Created', profile.created_at],
           ['Website', profile.website, profile.website],
           ['Profile URL', profile.profile_uri, profile.profile_uri],
-          ['Pinned post', profile.pinned_tweet_id],
-          ['Latest post', profile.most_recent_tweet_id],
+          ...(profilePlatformId(profile) === 'x'
+            ? [['Pinned post', profile.pinned_tweet_id], ['Latest post', profile.most_recent_tweet_id]]
+            : []),
         ].map(([label, value, href]) => (
           <Grid item xs={12} sm={6} md={4} key={label}><DetailItem label={label} value={value} href={href} /></Grid>
         ))}
@@ -604,7 +627,9 @@ function IntegrationCard({ integration }) {
   const ready = integration.configured && integration.reachable;
   const statusLabel = ready
     ? 'Connected'
-    : integration.configured
+    : integration.optional && !integration.configured
+      ? 'Optional · not configured'
+      : integration.configured
       ? 'Configured · service unavailable'
       : integration.reachable
         ? 'Service reachable · credential source unknown'
@@ -635,6 +660,11 @@ function IntegrationCard({ integration }) {
               value={integration.reachable ? 'Reachable' : integration.statusCode ? `HTTP ${integration.statusCode}` : 'Unavailable'}
             />
           </Grid>
+          {integration.issue && !ready && (
+            <Grid item xs={12}>
+              <Typography variant="body2" color="text.secondary">{integration.issue}</Typography>
+            </Grid>
+          )}
         </Grid>
       </CardContent>
     </Card>
@@ -1022,7 +1052,7 @@ function MapWorkspace({ handoff, consumedHandoffId }) {
                   key={feature.id}
                   title={feature.properties?.title || 'Mapped record'}
                   subtitle={`${feature.properties?.location_accuracy || 'Unknown accuracy'} · ${feature.properties?.distance_miles ?? '—'} mi`}
-                  source={feature.properties?.source === 'datasets' ? 'Dataset' : 'X'}
+                  source={feature.properties?.source === 'datasets' ? 'Dataset' : platformDisplayName(feature.properties?.source) || 'Live API'}
                   selected={selected?.id === feature.id}
                   onClick={() => setSelected(feature)}
                 />
@@ -1043,7 +1073,13 @@ function MapWorkspace({ handoff, consumedHandoffId }) {
 }
 
 function App() {
-  const { status, refresh } = usePlatformStatus();
+  const { status, refresh: refreshPlatform } = usePlatformStatus();
+  const { providers: profileProviders, refresh: refreshProviders } = useProfileProviders();
+  const refresh = React.useCallback(async () => {
+    await refreshPlatform();
+    await refreshProviders();
+  }, [refreshPlatform, refreshProviders]);
+  const [platformFilter, setPlatformFilter] = React.useState('all');
   const [tab, setTab] = React.useState(0);
   const [query, setQuery] = React.useState('');
   const [searchType, setSearchType] = React.useState('auto');
@@ -1087,7 +1123,7 @@ function App() {
     setProfileError('');
     try {
       const profile = await requestJson(`/focus?url=${encodeURIComponent(profileUrl)}`);
-      setSelectedProfile({ ...profile, source_type: 'live', platform: 'X', profile_uri: profileUrl });
+      setSelectedProfile({ ...profile, source_type: 'live', profile_uri: profile.profile_url || profileUrl });
     } catch (reason) {
       setProfileError(reason.message);
       setSelectedProfile(null);
@@ -1109,7 +1145,7 @@ function App() {
       requestTypes.push('live');
     }
     if (sourceEnabled(scope, 'datasets')) {
-      requests.push(requestJson(`/datasets/search/profiles?query=${encodeURIComponent(searchQuery)}&fuzzy=true`));
+      requests.push(requestJson(datasetProfileSearchPath(searchQuery, platformFilter)));
       requestTypes.push('datasets');
     }
     const settled = await Promise.allSettled(requests);
@@ -1118,7 +1154,9 @@ function App() {
     const local = byType.datasets;
     const next = [
       ...(live?.status === 'fulfilled' && Array.isArray(live.value)
-        ? live.value.map((record) => ({ ...record, result_kind: 'scan' }))
+        ? live.value
+          .filter((record) => scanMatchesPlatform(record, platformFilter, profileProviders))
+          .map((record) => ({ ...record, result_kind: 'scan' }))
         : []),
       ...(local?.status === 'fulfilled'
         ? local.value.records.map((record) => ({ ...record, result_kind: 'dataset' }))
@@ -1274,6 +1312,20 @@ function App() {
                   <MenuItem value="live">Live APIs only</MenuItem>
                   <MenuItem value="datasets">Datasets only</MenuItem>
                 </TextField>
+                {previewType !== 'phone' && (
+                  <TextField
+                    select
+                    label="Platform"
+                    value={platformFilter}
+                    onChange={(event) => setPlatformFilter(event.target.value)}
+                    sx={{ minWidth: 150 }}
+                  >
+                    <MenuItem value="all">All platforms</MenuItem>
+                    {Object.values(profileProviders).map((provider) => (
+                      <MenuItem key={provider.id} value={provider.id}>{provider.displayName}</MenuItem>
+                    ))}
+                  </TextField>
+                )}
               </>
             )}
             button={(
@@ -1331,6 +1383,7 @@ function App() {
               : usernameResults.length
                 ? usernameResults.map((record, index) => {
                   const local = record.result_kind === 'dataset';
+                  const inspection = local ? null : inspectionState(record.profile_uri, profileProviders);
                   return (
                     <ResultRow
                       key={record.id || record.validation_uri || index}
@@ -1339,11 +1392,16 @@ function App() {
                       source={local ? 'Dataset' : 'Live scan'}
                       selected={local && selectedProfile?.id === record.id}
                       onClick={local ? () => { setProfileError(''); setSelectedProfile(record); } : undefined}
-                      action={(!local && record.is_valid_profile) || getMapTarget(record)
+                      action={(!local && record.is_valid_profile && inspection.provider) || getMapTarget(record)
                         ? (
                           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                            {!local && record.is_valid_profile && (
+                            {!local && record.is_valid_profile && inspection.available && (
                               <Button size="small" startIcon={<Search />} onClick={() => inspectProfile(record.profile_uri)}>Inspect profile</Button>
+                            )}
+                            {!local && record.is_valid_profile && inspection.provider && !inspection.available && (
+                              <Tooltip title={inspection.reason}>
+                                <span><Button size="small" startIcon={<Search />} disabled>Inspect profile</Button></span>
+                              </Tooltip>
                             )}
                             <GoToMapButton record={record} onGoToMap={goToMap} />
                           </Stack>
@@ -1397,7 +1455,7 @@ function App() {
                 : <EmptyState title="No profile results yet" body="Search a username to query the selected profile sources." />}
             detail={resolvedType === 'phone'
               ? <PhoneDetail phone={selectedPhone} />
-              : <ProfileDetail profile={selectedProfile} loading={profileLoading} error={profileError} />}
+              : <ProfileDetail profile={selectedProfile} loading={profileLoading} error={profileError} providers={profileProviders} />}
           />
         )}
         {tab === 1 && <MapWorkspace handoff={mapHandoff} consumedHandoffId={consumedHandoffId} />}

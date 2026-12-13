@@ -13,6 +13,11 @@ const {
 } = require('./integrationConfig.cjs');
 
 const {
+  parseProviderStatus,
+  providerIntegrations,
+} = require('./profileProviders.cjs');
+
+const {
   checkDocker,
   createDockerRunner,
   getPackagedPlatform,
@@ -66,6 +71,40 @@ const probeEndpoint = (url) => {
   });
 };
 
+// Like probeEndpoint, but also returns the parsed JSON body when there is one.
+const readJsonEndpoint = (url) => {
+  return new Promise((resolve) => {
+    const request = http.get(url, { timeout: 3000 }, (response) => {
+      const chunks = [];
+      let size = 0;
+      response.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > 64 * 1024) {
+          request.destroy(new Error('response too large'));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      response.on('end', () => {
+        let body = null;
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        } catch {
+          body = null;
+        }
+        resolve({ status: response.statusCode || 0, body });
+      });
+    });
+    request.on('timeout', () => request.destroy(new Error('timeout')));
+    request.on('error', () => resolve({ status: 0, body: null }));
+  });
+};
+
+const checkProfileProviders = async () => {
+  const { status, body } = await readJsonEndpoint('http://127.0.0.1:80/focus/readyz');
+  return { status, ...parseProviderStatus(status, body) };
+};
+
 const checkPlatformAvailability = async (gateway = desktopGateway) => {
   const routes = ['/scan/healthz', '/phone_search/healthz', '/datasets/healthz', '/map/readyz'];
   if (packagedPlatform) routes.push('/focus/healthz');
@@ -97,8 +136,8 @@ const checkIntegrations = async () => {
   const configured = getConfiguredIntegrations(
     await readIntegrationConfiguration(),
   );
-  const [x, twilio, datasets, mapping] = await Promise.all([
-    probeEndpoint('http://127.0.0.1:80/focus/readyz'),
+  const [profiles, twilio, datasets, mapping] = await Promise.all([
+    checkProfileProviders(),
     probeEndpoint('http://127.0.0.1:80/phone_search/healthz'),
     probeEndpoint('http://127.0.0.1:80/datasets/healthz'),
     probeEndpoint('http://127.0.0.1:80/map/readyz'),
@@ -106,14 +145,7 @@ const checkIntegrations = async () => {
   return {
     platformRootAvailable: existsSync(composePath),
     integrations: [
-      {
-        id: 'x',
-        name: 'X API',
-        client: 'HTTPS',
-        configured: configured.x,
-        reachable: x.ok,
-        statusCode: x.status || null,
-      },
+      ...providerIntegrations(profiles, profiles.status || null, configured),
       {
         id: 'twilio',
         name: 'Twilio Lookup',
@@ -202,6 +234,10 @@ ipcMain.handle('platform:check', async () => {
 
 ipcMain.handle('platform:ensure', async () => {
   return ensureOnce();
+});
+
+ipcMain.handle('profiles:providers', async () => {
+  return checkProfileProviders();
 });
 
 ipcMain.handle('integrations:status', async () => {
