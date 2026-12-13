@@ -10,6 +10,9 @@ Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.6](http
 
 ## [Unreleased]
 
+- Show each live profile's own platform instead of assuming X, and offer profile inspection only for sites a configured profile provider serves.
+- Report each profile provider in Integrations, with optional providers that are not configured shown as a notice.
+- Add a platform filter to profile searches. It narrows live scan results and imported dataset matches.
 - Updated Electron and Forge, enabled renderer sandboxing, and opened HTTP and HTTPS links in the default browser.
 - Added Compose v5 support and required Docker Engine 28 or newer for managed startup.
 - Set an explicit limit for serialized dataset imports.
