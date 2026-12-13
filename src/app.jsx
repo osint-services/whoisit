@@ -675,6 +675,8 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
   const [status, setStatus] = React.useState(null);
   const [credentials, setCredentials] = React.useState({
     TWEEPY_BEARER_TOKEN: '',
+    INSTAGRAM_ACCESS_TOKEN: '',
+    INSTAGRAM_BUSINESS_ACCOUNT_ID: '',
     TWILIO_ACCOUNT_SID: '',
     TWILIO_AUTH_TOKEN: '',
   });
@@ -710,6 +712,8 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
       setStatus(result.status);
       setCredentials({
         TWEEPY_BEARER_TOKEN: '',
+        INSTAGRAM_ACCESS_TOKEN: '',
+        INSTAGRAM_BUSINESS_ACCOUNT_ID: '',
         TWILIO_ACCOUNT_SID: '',
         TWILIO_AUTH_TOKEN: '',
       });
@@ -773,6 +777,38 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
               value={credentials.TWEEPY_BEARER_TOKEN}
               onChange={updateCredential('TWEEPY_BEARER_TOKEN')}
             />
+          </Grid>
+          <Grid item xs={12}><Divider /></Grid>
+          <Grid item xs={12}>
+            <Typography variant="subtitle1">Instagram (optional)</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Used to inspect public Instagram business and creator profiles through Instagram Graph API business discovery.
+              Requires an access token for your own Instagram professional account and that account's numeric ID.
+            </Typography>
+            <Grid container spacing={2}>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  type="password"
+                  autoComplete="new-password"
+                  label="Instagram access token"
+                  placeholder={status?.integrations?.find((item) => item.id === 'instagram')?.configured ? 'Configured — enter a value only to replace it' : 'Enter access token'}
+                  value={credentials.INSTAGRAM_ACCESS_TOKEN}
+                  onChange={updateCredential('INSTAGRAM_ACCESS_TOKEN')}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <TextField
+                  fullWidth
+                  autoComplete="off"
+                  label="Instagram business account ID"
+                  placeholder="Leave blank to keep the saved ID"
+                  inputProps={{ inputMode: 'numeric' }}
+                  value={credentials.INSTAGRAM_BUSINESS_ACCOUNT_ID}
+                  onChange={updateCredential('INSTAGRAM_BUSINESS_ACCOUNT_ID')}
+                />
+              </Grid>
+            </Grid>
           </Grid>
           <Grid item xs={12}><Divider /></Grid>
           <Grid item xs={12}>
