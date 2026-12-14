@@ -1,0 +1,400 @@
+{
+  "readyz": {
+    "status": 200,
+    "data": {
+      "status": "ready",
+      "providers": {
+        "x": {
+          "display_name": "X",
+          "configured": true,
+          "issue": null,
+          "hosts": [
+            "mobile.twitter.com",
+            "mobile.x.com",
+            "twitter.com",
+            "www.twitter.com",
+            "www.x.com",
+            "x.com"
+          ]
+        },
+        "instagram": {
+          "display_name": "Instagram",
+          "configured": false,
+          "issue": "INSTAGRAM_ACCESS_TOKEN and INSTAGRAM_BUSINESS_ACCOUNT_ID are missing.",
+          "hosts": [
+            "instagram.com",
+            "m.instagram.com",
+            "www.instagram.com"
+          ]
+        }
+      }
+    }
+  },
+  "responses": {
+    "GET /datasets": {
+      "status": 200,
+      "data": [
+        {
+          "id": "db3f5067-3b15-45bf-a7bc-ea08099a6bdb",
+          "name": "Harness profiles",
+          "record_type": "profile",
+          "filename": null,
+          "imported_at": "2026-12-14T11:33:33.391559+00:00",
+          "row_count": 2,
+          "rejected_count": 0
+        }
+      ]
+    },
+    "GET /datasets/search/profiles?query=fixture_studio&fuzzy=true": {
+      "status": 200,
+      "data": {
+        "query": "fixture_studio",
+        "records": [
+          {
+            "id": "59aedea9-8125-48a1-80f4-161351c585e5",
+            "record_type": "profile",
+            "source_type": "dataset",
+            "dataset_id": "db3f5067-3b15-45bf-a7bc-ea08099a6bdb",
+            "dataset_name": "Harness profiles",
+            "source": "Harness profiles",
+            "observed_at": "2026-12-14T11:33:33.391527+00:00",
+            "confidence": null,
+            "platform": "Imported",
+            "platform_id": "instagram",
+            "username": "fixture.studio",
+            "profile_uri": "https://instagram.com/fixture.studio",
+            "name": null,
+            "bio": null,
+            "location": null,
+            "latitude": null,
+            "longitude": null,
+            "location_accuracy": null,
+            "location_source": null,
+            "website": null,
+            "verified": null,
+            "protected": null,
+            "created_at": null,
+            "profile_image_url": null,
+            "profile_banner_url": null,
+            "metrics": {},
+            "raw": {
+              "handle": "fixture.studio",
+              "network": "",
+              "url": "https://instagram.com/fixture.studio",
+              "display": "Fixture Studio IG (imported)"
+            }
+          },
+          {
+            "id": "854b3ed5-0005-4fc9-97e4-141cff303bd8",
+            "record_type": "profile",
+            "source_type": "dataset",
+            "dataset_id": "db3f5067-3b15-45bf-a7bc-ea08099a6bdb",
+            "dataset_name": "Harness profiles",
+            "source": "Harness profiles",
+            "observed_at": "2026-12-14T11:33:33.391340+00:00",
+            "confidence": null,
+            "platform": "Twitter",
+            "platform_id": "x",
+            "username": "fixture_studio",
+            "profile_uri": null,
+            "name": null,
+            "bio": null,
+            "location": null,
+            "latitude": null,
+            "longitude": null,
+            "location_accuracy": null,
+            "location_source": null,
+            "website": null,
+            "verified": null,
+            "protected": null,
+            "created_at": null,
+            "profile_image_url": null,
+            "profile_banner_url": null,
+            "metrics": {},
+            "raw": {
+              "handle": "fixture_studio",
+              "network": "Twitter",
+              "display": "Fixture Studio (imported)"
+            }
+          }
+        ]
+      }
+    },
+    "GET /datasets/search/profiles?query=fixture_studio&fuzzy=true&platform=instagram": {
+      "status": 200,
+      "data": {
+        "query": "fixture_studio",
+        "records": [
+          {
+            "id": "59aedea9-8125-48a1-80f4-161351c585e5",
+            "record_type": "profile",
+            "source_type": "dataset",
+            "dataset_id": "db3f5067-3b15-45bf-a7bc-ea08099a6bdb",
+            "dataset_name": "Harness profiles",
+            "source": "Harness profiles",
+            "observed_at": "2026-12-14T11:33:33.391527+00:00",
+            "confidence": null,
+            "platform": "Imported",
+            "platform_id": "instagram",
+            "username": "fixture.studio",
+            "profile_uri": "https://instagram.com/fixture.studio",
+            "name": null,
+            "bio": null,
+            "location": null,
+            "latitude": null,
+            "longitude": null,
+            "location_accuracy": null,
+            "location_source": null,
+            "website": null,
+            "verified": null,
+            "protected": null,
+            "created_at": null,
+            "profile_image_url": null,
+            "profile_banner_url": null,
+            "metrics": {},
+            "raw": {
+              "handle": "fixture.studio",
+              "network": "",
+              "url": "https://instagram.com/fixture.studio",
+              "display": "Fixture Studio IG (imported)"
+            }
+          }
+        ],
+        "platform": "instagram"
+      }
+    },
+    "GET /datasets/schema/entity": {
+      "status": 200,
+      "data": {
+        "record_type": "entity",
+        "fields": [
+          {
+            "key": "username",
+            "label": "Username",
+            "required": false,
+            "description": "Account handle, with or without @."
+          },
+          {
+            "key": "platform",
+            "label": "Platform",
+            "required": false,
+            "description": "Network or site name, for example X or GitHub."
+          },
+          {
+            "key": "profile_url",
+            "label": "Profile URL",
+            "required": false,
+            "description": "Canonical public profile URL; can identify a profile when username is absent."
+          },
+          {
+            "key": "phone_number",
+            "label": "Phone number",
+            "required": false,
+            "description": "Number in E.164 format, for example +12025550101."
+          },
+          {
+            "key": "display_name",
+            "label": "Display name",
+            "required": false,
+            "description": "Person, organization, or account name."
+          },
+          {
+            "key": "bio",
+            "label": "Bio",
+            "required": false,
+            "description": "Source-provided identity or profile description."
+          },
+          {
+            "key": "location",
+            "label": "Location",
+            "required": false,
+            "description": "Public or source-provided location."
+          },
+          {
+            "key": "latitude",
+            "label": "Latitude",
+            "required": false,
+            "description": "Explicit evidence latitude; must be paired with longitude."
+          },
+          {
+            "key": "longitude",
+            "label": "Longitude",
+            "required": false,
+            "description": "Explicit evidence longitude; must be paired with latitude."
+          },
+          {
+            "key": "location_accuracy",
+            "label": "Location accuracy",
+            "required": false,
+            "description": "Accuracy label such as exact, place, or approximate."
+          },
+          {
+            "key": "location_source",
+            "label": "Location source",
+            "required": false,
+            "description": "Source or method that supplied the coordinate pair."
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "required": false,
+            "description": "Website associated with the entity or profile."
+          },
+          {
+            "key": "verified",
+            "label": "Verified",
+            "required": false,
+            "description": "Boolean profile verification status."
+          },
+          {
+            "key": "protected",
+            "label": "Protected",
+            "required": false,
+            "description": "Boolean protected/private profile status."
+          },
+          {
+            "key": "created_at",
+            "label": "Profile created at",
+            "required": false,
+            "description": "Account creation timestamp."
+          },
+          {
+            "key": "profile_image_url",
+            "label": "Profile image URL",
+            "required": false,
+            "description": "Avatar URL."
+          },
+          {
+            "key": "profile_banner_url",
+            "label": "Profile banner URL",
+            "required": false,
+            "description": "Header/banner image URL."
+          },
+          {
+            "key": "followers_count",
+            "label": "Followers",
+            "required": false,
+            "description": "Follower count."
+          },
+          {
+            "key": "following_count",
+            "label": "Following",
+            "required": false,
+            "description": "Following count."
+          },
+          {
+            "key": "post_count",
+            "label": "Posts",
+            "required": false,
+            "description": "Post or status count."
+          },
+          {
+            "key": "listed_count",
+            "label": "Listed",
+            "required": false,
+            "description": "List membership count."
+          },
+          {
+            "key": "like_count",
+            "label": "Likes",
+            "required": false,
+            "description": "Like or favorite count."
+          },
+          {
+            "key": "media_count",
+            "label": "Media",
+            "required": false,
+            "description": "Media post count."
+          },
+          {
+            "key": "valid",
+            "label": "Phone valid",
+            "required": false,
+            "description": "Boolean phone validity status."
+          },
+          {
+            "key": "national_format",
+            "label": "National phone format",
+            "required": false,
+            "description": "Locally formatted phone number."
+          },
+          {
+            "key": "country_code",
+            "label": "Country code",
+            "required": false,
+            "description": "ISO country code."
+          },
+          {
+            "key": "caller_name",
+            "label": "Caller name",
+            "required": false,
+            "description": "Person or business caller name; used as the entity name when display name is absent."
+          },
+          {
+            "key": "caller_type",
+            "label": "Caller type",
+            "required": false,
+            "description": "Caller-name classification."
+          },
+          {
+            "key": "carrier_name",
+            "label": "Carrier",
+            "required": false,
+            "description": "Network carrier name."
+          },
+          {
+            "key": "line_type",
+            "label": "Line type",
+            "required": false,
+            "description": "Mobile, landline, VoIP, or other classification."
+          },
+          {
+            "key": "observed_at",
+            "label": "Observed at",
+            "required": false,
+            "description": "Timestamp when the source observed this record."
+          },
+          {
+            "key": "confidence",
+            "label": "Confidence",
+            "required": false,
+            "description": "Optional confidence score from 0 to 1."
+          },
+          {
+            "key": "source",
+            "label": "Source",
+            "required": false,
+            "description": "Original source name or URL."
+          }
+        ],
+        "sample": {
+          "username": "demo_ada_1843",
+          "platform": "Example Network",
+          "profile_url": "https://profiles.example/demo_ada_1843",
+          "phone_number": "+12025550101",
+          "display_name": "Ada Example",
+          "latitude": 51.5074,
+          "longitude": -0.1278,
+          "location_accuracy": "exact",
+          "location_source": "source_export",
+          "carrier_name": "Example Wireless",
+          "line_type": "mobile",
+          "observed_at": "2026-07-17T12:00:00Z",
+          "confidence": 0.9,
+          "source": "Fictional research export"
+        },
+        "identifier_fields": [
+          "username",
+          "profile_url",
+          "phone_number"
+        ]
+      }
+    },
+    "GET /datasets/certificate-inventory": {
+      "status": 200,
+      "data": {
+        "domains": []
+      }
+    }
+  }
+}
