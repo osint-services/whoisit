@@ -16,6 +16,7 @@ Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.6](http
 - Save optional Instagram credentials from Integrations. Saving them restarts only the profile service.
 - Save an optional Meta app secret with the Instagram credentials, so profile lookups are signed with `appsecret_proof`.
 - Name imported profiles without a platform label after their platform, such as Instagram, instead of "Imported", and show the note about X API credits only on X scan results.
+- Line up the panel grids on every page with the rest of the layout. They were shifted right and ran past the right edge.
 - Updated Electron and Forge, enabled renderer sandboxing, and opened HTTP and HTTPS links in the default browser.
 - Added Compose v5 support and required Docker Engine 28 or newer for managed startup.
 - Set an explicit limit for serialized dataset imports.
