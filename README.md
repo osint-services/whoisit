@@ -33,9 +33,12 @@ Useful commands:
 
 ```bash
 npm test
+npm run test:ui
 npm run package
 npm audit --audit-level=high
 ```
+
+`npm run test:ui` renders the app in headless Chromium against the recorded service responses in `tests/ui/fixtures`. It checks that every tab renders without errors and with aligned grids, and that provider status, platform labels, and the X credits note are right with only X configured and with X and Instagram configured. Run `npx playwright install chromium` once first, or set `CHROMIUM_PATH` to an existing Chromium binary.
 
 Set `WHOISIT_DEVTOOLS=1` before `npm start` to open Electron DevTools.
 
