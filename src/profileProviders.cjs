@@ -105,11 +105,18 @@ function profilePlatformId(record) {
   return record?.platform ? String(record.platform).toLowerCase() : null;
 }
 
-// The platform name to show for a record. Imported records keep their label.
+// The platform name to show for a record. Imported records keep their own
+// label. One without a label is named from its platform id, as live ones are;
+// the dataset service stores "Imported" for those, so that counts as none.
 function profilePlatformLabel(record, providers) {
-  if (record?.source_type === 'dataset') return record.platform || 'Imported';
   const id = profilePlatformId(record);
-  return providers?.[id]?.displayName || platformDisplayName(id) || 'Profile';
+  const name = providers?.[id]?.displayName || platformDisplayName(id);
+  if (record?.source_type === 'dataset') {
+    const label = String(record.platform || '').trim();
+    const placeholder = !label || label.toLowerCase() === 'imported';
+    return (placeholder ? name : label) || 'Imported';
+  }
+  return name || 'Profile';
 }
 
 // Keep live scan results on the selected platform. `all` keeps everything.

@@ -1438,7 +1438,7 @@ function App() {
                     <ResultRow
                       key={record.id || record.validation_uri || index}
                       title={local ? record.name || `@${record.username}` : record.title || 'Public profile'}
-                      subtitle={local ? `${record.platform || 'Imported'} · @${record.username}` : record.profile_uri || 'No public URL'}
+                      subtitle={local ? `${profilePlatformLabel(record, profileProviders)} · @${record.username}` : record.profile_uri || 'No public URL'}
                       source={local ? 'Dataset' : 'Live scan'}
                       selected={local && selectedProfile?.id === record.id}
                       onClick={local ? () => { setProfileError(''); setSelectedProfile(record); } : undefined}
@@ -1494,9 +1494,11 @@ function App() {
                           {record.validation?.desc && <Typography variant="caption" color="text.secondary">{record.validation.desc}</Typography>}
                           <DetailItem label="Public profile" value={record.profile_uri} href={record.profile_uri} />
                           <DetailItem label="Validation evidence" value={record.validation_uri} href={record.validation_uri} />
-                          <Typography variant="caption" color="text.secondary">
-                            This public scan evidence remains available even when expanded X API inspection has no credits.
-                          </Typography>
+                          {inspection?.provider?.id === 'x' && (
+                            <Typography variant="caption" color="text.secondary">
+                              This public scan evidence remains available even when expanded X API inspection has no credits.
+                            </Typography>
+                          )}
                         </Stack>
                       )}
                     </ResultRow>
