@@ -41,6 +41,10 @@ module.exports = {
       name: '@electron-forge/plugin-webpack',
       config: {
         devContentSecurityPolicy:"default-src * self blob: data: gap:; style-src * self 'unsafe-inline' blob: data: gap:; script-src * 'self' 'unsafe-eval' 'unsafe-inline' blob: data: gap:; object-src * 'self' blob: data: gap:; img-src * self 'unsafe-inline' blob: data: gap:; connect-src self * 'unsafe-inline' blob: data: gap:; frame-src * self blob: data: gap:;",
+        // The dev server's hot-reload client is added to every bundle it builds,
+        // including the sandboxed preload, where it fails to load `events` and
+        // leaves window.electronAPI undefined. Reload the window to pick up changes.
+        devServer: { hot: false, liveReload: false, client: false },
         mainConfig: './webpack.main.config.js',
         renderer: {
           config: './webpack.renderer.config.js',
