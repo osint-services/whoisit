@@ -95,6 +95,12 @@ test('live and imported records show their own platform', () => {
   assert.equal(profilePlatformId(imported), 'x');
   assert.equal(profilePlatformLabel(imported, providers), 'Twitter');
   assert.equal(profilePlatformLabel({ source_type: 'dataset' }, providers), 'Imported');
+  // An imported row whose platform came only from its URL has an id but no label.
+  assert.equal(profilePlatformLabel({ source_type: 'dataset', platform: null, platform_id: 'instagram' }, providers), 'Instagram');
+  assert.equal(profilePlatformLabel({ source_type: 'dataset', platform: '', platform_id: 'github' }, providers), 'GitHub');
+  // The dataset service stores "Imported" when a row has no platform label.
+  assert.equal(profilePlatformLabel({ source_type: 'dataset', platform: 'Imported', platform_id: 'instagram' }, providers), 'Instagram');
+  assert.equal(profilePlatformLabel({ source_type: 'dataset', platform: 'Imported', platform_id: null }, providers), 'Imported');
 });
 
 test('platform names fall back to a readable form of the id', () => {
