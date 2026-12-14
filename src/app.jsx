@@ -279,7 +279,7 @@ function ProfileDetail({ profile, loading, error, providers }) {
   if (error) return <Alert severity="warning">{error}</Alert>;
   if (!profile) return <EmptyState title="Select a result" body="Choose a live result to inspect it, or an imported match to see the stored record." />;
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} useFlexGap>
       {profile.profile_banner_url && (
         <Box component="img" src={profile.profile_banner_url} alt="" sx={{ borderRadius: 2, height: 150, objectFit: 'cover', width: '100%' }} />
       )}
@@ -338,7 +338,7 @@ function ProfileDetail({ profile, loading, error, providers }) {
 function PhoneDetail({ phone }) {
   if (!phone) return <EmptyState title="Select a result" body="Live lookup and matching imported records will appear together here." />;
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} useFlexGap>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
         <Box>
           <Typography variant="h5">{phone.caller_name || 'Unknown caller'}</Typography>
@@ -428,7 +428,7 @@ function GoToMapButton({ record, onGoToMap }) {
 
 function SearchShell({ title, description, input, controls, button, context, error, notices, results, detail }) {
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} useFlexGap>
       <Box>
         <Typography variant="h4">{title}</Typography>
         <Typography color="text.secondary">{description}</Typography>
@@ -528,7 +528,7 @@ function DatasetWorkspace({ datasets, reloadDatasets }) {
   };
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} useFlexGap>
       <Box>
         <Typography variant="h4">Datasets</Typography>
         <Typography color="text.secondary">Import sparse identity records through one pipeline. Each row can contain a profile, a phone number, or both, and raw source rows remain available for audit.</Typography>
@@ -734,7 +734,7 @@ function IntegrationsWorkspace({ onPlatformRefresh }) {
   const hasNewValues = Object.values(credentials).some((value) => value.trim());
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} useFlexGap>
       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'end' }} spacing={2}>
         <Box>
           <Typography variant="h4">Integrations</Typography>
@@ -937,7 +937,7 @@ function MapRecordDetail({ feature, onArchive, archived }) {
   if (!feature) return <EmptyState title="Select a map result" body="Choose a marker or list item to inspect its provenance and associated identity metadata." />;
   const details = feature.properties || {};
   return (
-    <Stack spacing={2}>
+    <Stack spacing={2} useFlexGap>
       <Stack direction="row" justifyContent="space-between" spacing={2} alignItems="start">
         <Box>
           <Typography variant="h5">{details.title || 'Mapped record'}</Typography>
@@ -1041,7 +1041,7 @@ function MapWorkspace({ handoff, consumedHandoffId }) {
   const warnings = Object.entries(collection.providers || {}).filter(([, provider]) => provider.warning);
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} useFlexGap>
       <Box>
         <Typography variant="h4">Map</Typography>
         <Typography color="text.secondary">Explore evidence-backed locations from imported datasets and provider-supplied X geospatial data.</Typography>
@@ -1459,7 +1459,7 @@ function App() {
                         : null}
                     >
                       {local ? (
-                        <Stack spacing={1}>
+                        <Stack spacing={1} useFlexGap>
                           {record.bio && (
                             <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', overflow: 'hidden', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2 }}>
                               {record.bio}
