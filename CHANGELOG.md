@@ -1,5 +1,17 @@
 # Changelog
 
+## Bundled in Platform v1.2.7
+
+Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.7](https://github.com/osint-services/platform/releases/tag/v1.2.7).
+
+- Show each live profile's own platform instead of assuming X, and offer profile inspection only for sites a configured profile provider serves.
+- Report each profile provider in Integrations, with optional providers that are not configured shown as a notice.
+- Add a platform filter to profile searches. It narrows live scan results and imported dataset matches.
+- Save optional Instagram credentials from Integrations. Saving them restarts only the profile service.
+- Save an optional Meta app secret with the Instagram credentials, so profile lookups are signed with `appsecret_proof`.
+- Name imported profiles without a platform label after their platform, such as Instagram, instead of "Imported", and show the note about X API credits only on X scan results.
+- Line up the panel grids on every page with the rest of the layout. They were shifted right and ran past the right edge.
+
 ## Bundled in Platform v1.2.6
 
 Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.6](https://github.com/osint-services/platform/releases/tag/v1.2.6).
@@ -10,13 +22,6 @@ Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.6](http
 
 ## [Unreleased]
 
-- Show each live profile's own platform instead of assuming X, and offer profile inspection only for sites a configured profile provider serves.
-- Report each profile provider in Integrations, with optional providers that are not configured shown as a notice.
-- Add a platform filter to profile searches. It narrows live scan results and imported dataset matches.
-- Save optional Instagram credentials from Integrations. Saving them restarts only the profile service.
-- Save an optional Meta app secret with the Instagram credentials, so profile lookups are signed with `appsecret_proof`.
-- Name imported profiles without a platform label after their platform, such as Instagram, instead of "Imported", and show the note about X API credits only on X scan results.
-- Line up the panel grids on every page with the rest of the layout. They were shifted right and ran past the right edge.
 - Fix `npm start`: the development window had no desktop bridge, so it could not reach the platform or integrations. Reload the window to pick up code changes in development.
 - Update `tar` and `ws` in the build tooling to versions without their reported high-severity advisories.
 - Gate the dependency audit on an allowlist with reasons and expiry dates (`npm run audit:gate`). It allows four high advisories in build tooling that have no fix yet (`html-minifier-terser` and `domutils`, through Electron Forge's webpack plugin) until 2027-03-31, and fails on any other high or critical advisory.
