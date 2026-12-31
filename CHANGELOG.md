@@ -18,6 +18,8 @@ Download the updated Whoisit Debian/Ubuntu installer from [Platform v1.2.6](http
 - Name imported profiles without a platform label after their platform, such as Instagram, instead of "Imported", and show the note about X API credits only on X scan results.
 - Line up the panel grids on every page with the rest of the layout. They were shifted right and ran past the right edge.
 - Fix `npm start`: the development window had no desktop bridge, so it could not reach the platform or integrations. Reload the window to pick up code changes in development.
+- Update `tar` and `ws` in the build tooling to versions without their reported high-severity advisories.
+- Gate the dependency audit on an allowlist with reasons and expiry dates (`npm run audit:gate`). It allows four high advisories in build tooling that have no fix yet (`html-minifier-terser` and `domutils`, through Electron Forge's webpack plugin) until 2027-03-31, and fails on any other high or critical advisory.
 - Updated Electron and Forge, enabled renderer sandboxing, and opened HTTP and HTTPS links in the default browser.
 - Added Compose v5 support and required Docker Engine 28 or newer for managed startup.
 - Set an explicit limit for serialized dataset imports.
