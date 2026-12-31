@@ -11,7 +11,8 @@
     "publish": "electron-forge publish",
     "lint": "echo \"No linting configured\"",
     "test": "node --test tests/*.test.cjs",
-    "test:ui": "node --test --test-timeout=240000 tests/ui/*.ui.cjs"
+    "test:ui": "node --test --test-timeout=240000 tests/ui/*.ui.cjs",
+    "audit:gate": "node scripts/audit-gate.cjs"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",

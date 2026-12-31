@@ -1,0 +1,26 @@
+[
+  {
+    "id": "GHSA-8hjf-fpv2-qp3w",
+    "package": "html-minifier-terser",
+    "reason": "Build-time HTML minifier used by html-webpack-plugin, which Electron Forge's webpack plugin requires. It only processes this project's own HTML template and is not shipped in the packaged app. Every published version (latest 8.0.0) is affected, html-webpack-plugin 5.6.8 and @electron-forge/plugin-webpack 8.1.2 still depend on it, so no update fixes it.",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-fqqw-8w82-9whr",
+    "package": "html-minifier-terser",
+    "reason": "Same dependency and reasoning as GHSA-8hjf-fpv2-qp3w: build-time only, own template input, not shipped, no fixed version exists.",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-42h4-gpjh-8xhf",
+    "package": "domutils",
+    "reason": "Build-time dependency of html-webpack-plugin's error pretty-printer (pretty-error, renderkid, css-select, htmlparser2); not shipped in the packaged app. The fix is in domutils 4.1.x, but renderkid's css-select and htmlparser2 pin domutils 2.x, so forcing it would risk silently breaking error output.",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-67qx-9g9r-35qr",
+    "package": "domutils",
+    "reason": "Same dependency and reasoning as GHSA-42h4-gpjh-8xhf: build-time only, not shipped, fix needs a domutils major version that renderkid does not support.",
+    "expires": "2027-03-31"
+  }
+]

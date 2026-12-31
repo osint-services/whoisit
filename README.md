@@ -35,8 +35,10 @@ Useful commands:
 npm test
 npm run test:ui
 npm run package
-npm audit --audit-level=high
+npm run audit:gate
 ```
+
+`npm run audit:gate` runs `npm audit` including dev dependencies and fails on any high or critical advisory that is not listed in `audit-allowlist.json`. Each allowlist entry needs a reason and an expiry date no more than 180 days ahead, so exceptions are reviewed again instead of lasting forever. An expired entry fails the gate; a stale entry (its advisory is gone) is reported so it can be removed.
 
 `npm run test:ui` renders the app in headless Chromium against the recorded service responses in `tests/ui/fixtures`. It checks that every tab renders without errors and with aligned grids, and that provider status, platform labels, and the X credits note are right with only X configured and with X and Instagram configured. Run `npx playwright install chromium` once first, or set `CHROMIUM_PATH` to an existing Chromium binary.
 
